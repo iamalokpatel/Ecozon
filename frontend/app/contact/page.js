@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import api from "@/utils/api";
+import { isValidEmail, normalizeEmail } from "@/utils/validation";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -17,10 +18,19 @@ export default function ContactPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const normalizedEmail = normalizeEmail(formData.email);
+    if (!isValidEmail(normalizedEmail)) {
+      setStatus({ type: "error", message: "Enter a valid email address." });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const res = await api.post("/contacts/contact", formData);
+      const res = await api.post("/contacts/contact", {
+        ...formData,
+        email: normalizedEmail,
+      });
       const data = res.data;
 
       setStatus({ type: "success", message: data.message });
@@ -29,7 +39,9 @@ export default function ContactPage() {
       console.error("Error sending email:", error);
       setStatus({
         type: "error",
-        message: " Failed to send message. Please try again.",
+        message:
+          error.response?.data?.message ||
+          "Failed to send message. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -70,6 +82,10 @@ export default function ContactPage() {
               name="email"
               value={formData.email}
               placeholder="you@example.com"
+              maxLength={254}
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               onChange={handleChange}
               required
