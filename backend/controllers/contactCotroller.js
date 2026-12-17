@@ -1,7 +1,14 @@
 import nodemailer from "nodemailer";
+import { isValidEmail, normalizeEmail } from "../utils/validate.js";
 
 export const emailSender = async (req, res) => {
-  const { name, email, message } = req.body;
+  const { name, email, message } = req.body ?? {};
+  const normalizedEmail = normalizeEmail(email);
+  if (!isValidEmail(normalizedEmail)) {
+    return res
+      .status(400)
+      .json({ message: "Please provide a valid email address." });
+  }
 
   const transporter = nodemailer.createTransport({
     service: "gmail",
@@ -12,13 +19,14 @@ export const emailSender = async (req, res) => {
   });
 
   const mailOptions = {
-    from: email, // Show visitor's email as sender
+    from: process.env.MAIL_USER,
+    replyTo: normalizedEmail,
     to: process.env.MAIL_USER, // YOUR email — where you'll receive the message
     subject: `New Contact Message from ${name}`,
     text: `You received a new message from your website contact form:
 
 Name: ${name}
-Email: ${email}
+Email: ${normalizedEmail}
 Message: ${message}`,
   };
 

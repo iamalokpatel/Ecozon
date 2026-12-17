@@ -38,7 +38,7 @@ export const createOrderWithPayment = async (req, res) => {
     });
   } catch (err) {
     console.error("Error creating order:", err);
-    res.status(500).json({ message: "Server error", error: err.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -99,7 +99,9 @@ export const verifyPayment = async (req, res) => {
     res.json({ success: true, order });
   } catch (err) {
     console.error("Payment verification failed:", err);
-    res.status(500).json({ success: false, error: err.message });
+    res
+      .status(500)
+      .json({ success: false, message: "Payment verification failed" });
   }
 };
 
@@ -143,7 +145,7 @@ export const OrderSummary = async (req, res) => {
     return res.status(400).json({ error: "Invalid mode" });
   } catch (err) {
     console.error("Order summary error:", err);
-    res.status(500).json({ error: "Server error", details: err.message });
+    res.status(500).json({ error: "Server error" });
   }
 };
 
@@ -164,7 +166,7 @@ export const getOrderDetails = async (req, res) => {
     res.json(order);
   } catch (error) {
     console.error("Error fetching order details:", error);
-    res.status(500).json({ message: "Server error", error: error.message });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -181,6 +183,6 @@ export const getUserOrders = async (req, res) => {
     console.error("Error fetching orders:", error);
     res
       .status(500)
-      .json({ message: "Internal server error", error: error.message });
+      .json({ message: "Internal server error" });
   }
 };

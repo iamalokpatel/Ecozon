@@ -2,14 +2,36 @@ import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import logger from "../utils/logger.js";
+import { isValidEmail, normalizeEmail } from "../utils/validate.js";
 
 // Register a user
 export const registerUser = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const body = req.body ?? {};
+    const { username, password } = body;
+    const email = normalizeEmail(body.email);
+    if (
+      typeof username !== "string" ||
+      !username.trim() ||
+      typeof password !== "string" ||
+      !password
+    ) {
+      return res
+        .status(400)
+        .json({ message: "Username and password are required." });
+    }
+
+    if (!isValidEmail(email)) {
+      return res
+        .status(400)
+        .json({ message: "Please provide a valid email address." });
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
+      return res
+        .status(409)
+        .json({ message: "An account with this email already exists." });
     }
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
@@ -35,6 +57,11 @@ export const registerUser = async (req, res) => {
     });
   } catch (err) {
     logger.error(err.message);
+    if (err.code === 11000) {
+      return res
+        .status(409)
+        .json({ message: "An account with this email already exists." });
+    }
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -42,7 +69,20 @@ export const registerUser = async (req, res) => {
 // Login a user
 export const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const body = req.body ?? {};
+    const { password } = body;
+    const email = normalizeEmail(body.email);
+    if (!isValidEmail(email)) {
+      return res
+        .status(400)
+        .json({ message: "Please provide a valid email address." });
+    }
+    if (typeof password !== "string" || !password) {
+      return res
+        .status(400)
+        .json({ message: "Email and password are required." });
+    }
+
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials" });
